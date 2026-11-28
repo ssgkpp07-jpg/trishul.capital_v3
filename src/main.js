@@ -22,13 +22,6 @@ let homeRevealObserver;
 let marketTickerRefreshTimer;
 let marketTickerRequestInFlight=false;
 
-window.addEventListener('message',event=>{
-  if(event.origin!==location.origin||event.data?.type!=='booking-scheduler-resize'||!Number.isFinite(event.data.height))return;
-  const frame=document.querySelector('[data-booking-scheduler]');
-  if(!frame||event.source!==frame.contentWindow)return;
-  frame.style.height=`${Math.max(560,Math.min(event.data.height,4000))}px`;
-});
-
 const marketInstruments=[
   {symbol:'XAUUSD',digits:2,dollar:true},
   {symbol:'XAGUSD',digits:2,dollar:true},
@@ -131,7 +124,6 @@ function HomeBookingCalendar(){
         <p>Select an available time and receive a Google Calendar invitation with your Google Meet link.</p>
       </div>
       ${HomeBookingMonth()}
-      <iframe class="booking-scheduler-frame scroll-reveal reveal-right" data-booking-scheduler title="Meeting booking scheduler" src="/book-meeting?embed=1" loading="lazy"></iframe>
     </div>
   </section>`;
 }
