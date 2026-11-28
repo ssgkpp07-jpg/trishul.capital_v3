@@ -75,6 +75,13 @@
     .meetings-event strong{color:#e5eaf2}
     .meetings-event .meetings-actions{justify-content:flex-end;align-items:flex-start}
     .meetings-event .meetings-actions button{padding:7px 10px;font-size:11px}
+    .meetings-event-topic{color:#cbd2dc!important}
+    .meetings-event-topic strong{color:#f0c95e}
+    .meetings-event .meetings-view-details{width:auto;margin:2px 0;padding:6px 9px;font-size:11px}
+    .meetings-event .meetings-notes{max-width:570px;margin-top:8px;padding:10px 12px;border-left:2px solid #d6ad43;background:#11161f;color:#cbd2dc;white-space:pre-wrap;overflow-wrap:anywhere}
+    .meetings-event .meetings-notes[hidden]{display:none}
+    .meetings-event .meetings-join{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;padding:7px 10px;border:1px solid #d6ad43;border-radius:5px;background:#d6ad43;color:#17130a;text-decoration:none;font-size:11px;font-weight:700}
+    .meetings-event .meetings-join:hover{background:#f4d47b;border-color:#f4d47b}
     .meetings-notice{margin:10px 0}
     .meetings-dialog{width:min(650px,calc(100vw - 28px));max-height:90vh;overflow:auto;padding:22px;background:#11161f;color:#e5eaf2;border:1px solid #424b59;border-radius:10px}
     .meetings-dialog::backdrop{background:#000c}
@@ -346,6 +353,8 @@
         eventId: booking.google_event_id,
         title: booking.attendee_name || booking.title,
         detail: booking.attendee_email,
+        topic: booking.title,
+        notes: booking.notes || '',
         start: booking.start_at,
         end: booking.end_at,
         meetUrl: booking.meet_url,
@@ -473,15 +482,25 @@
             <article class="meetings-event">
               <div><strong>${escapeHtml(formatTime(event.start, timezone))}–${escapeHtml(formatTime(event.end, timezone))} · ${escapeHtml(event.title)}</strong>
                 <p>${escapeHtml(event.detail)}</p>
-                ${event.meetUrl ? `<p><a href="${escapeHtml(event.meetUrl)}" target="_blank" rel="noopener">Google Meet link</a></p>` : ''}
+                ${event.type === 'booking' && event.topic ? `<p class="meetings-event-topic"><strong>Topic:</strong> ${escapeHtml(event.topic)}</p>` : ''}
+                ${event.type === 'booking' && event.notes ? `<button type="button" class="portfolio-action meetings-view-details" data-view-details aria-expanded="false" aria-controls="meetings-notes-${escapeHtml(event.id)}">View details</button><div class="meetings-notes" id="meetings-notes-${escapeHtml(event.id)}" hidden>${escapeHtml(event.notes)}</div>` : ''}
               </div>
               ${event.type === 'booking' ? `<div class="meetings-actions">
+                ${event.meetUrl ? `<a class="meetings-join" href="${escapeHtml(event.meetUrl)}" target="_blank" rel="noopener">Join Now</a>` : ''}
                 <button type="button" data-reschedule="${escapeHtml(event.id)}">Reschedule</button>
                 <button type="button" class="danger meetings-danger" data-cancel="${escapeHtml(event.id)}">Cancel</button>
               </div>` : ''}
             </article>`).join('') : '<p class="muted">No meetings or calendar events.</p>'}
         </div>
       </section>`).join('');
+    $('meetingsAgenda').querySelectorAll('[data-view-details]').forEach(button => button.addEventListener('click', () => {
+      const details = document.getElementById(button.getAttribute('aria-controls'));
+      if (!details) return;
+      const expanded = button.getAttribute('aria-expanded') === 'true';
+      details.hidden = expanded;
+      button.setAttribute('aria-expanded', String(!expanded));
+      button.textContent = expanded ? 'View details' : 'Hide details';
+    }));
     $('meetingsAgenda').querySelectorAll('[data-reschedule]').forEach(button => button.addEventListener('click', () => {
       const booking = (data.bookings || []).find(item => String(item.id) === button.dataset.reschedule);
       if (booking) loadWeekForBooking(booking).catch(error => message(error.message, true));
