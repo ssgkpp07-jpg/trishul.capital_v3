@@ -1,6 +1,20 @@
 (() => {
   const $ = id => document.getElementById(id);
   const apiBase = (window.TRISHUL_API_URL || '').replace(/\/$/, '');
+  const isEmbedded = new URLSearchParams(location.search).get('embed') === '1';
+  if (isEmbedded) {
+    document.body.classList.add('booking-embed');
+    const reportFrameHeight = () => window.parent.postMessage({
+      type: 'booking-scheduler-resize',
+      height: document.documentElement.scrollHeight
+    }, location.origin);
+    if ('ResizeObserver' in window) {
+      const resizeObserver = new ResizeObserver(reportFrameHeight);
+      resizeObserver.observe(document.body);
+    }
+    window.addEventListener('load', reportFrameHeight);
+    requestAnimationFrame(reportFrameHeight);
+  }
   const menuButton = document.querySelector('.hamburger');
   const closeMenu = () => {
     document.body.classList.remove('menu-open');
