@@ -22,6 +22,13 @@ let homeRevealObserver;
 let marketTickerRefreshTimer;
 let marketTickerRequestInFlight=false;
 
+window.addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.data?.type!=='booking-scheduler-resize'||!Number.isFinite(event.data.height))return;
+  const frame=document.querySelector('[data-booking-scheduler]');
+  if(!frame||event.source!==frame.contentWindow)return;
+  frame.style.height=`${Math.max(560,Math.min(event.data.height,4000))}px`;
+});
+
 const marketInstruments=[
   {symbol:'XAUUSD',digits:2,dollar:true},
   {symbol:'XAGUSD',digits:2,dollar:true},
@@ -35,15 +42,17 @@ const marketInstruments=[
 function Header(){
   const path = location.pathname.replace(/\/$/,'') || '/';
   const active = p => path === p ? 'active' : '';
+  const bookingHref = path === '/' ? '#booking-calendar' : '/#booking-calendar';
+  const readyHref = path === '/' ? '#ready-to-begin' : '/#ready-to-begin';
   return `
     <header class="header">
       <a class="brand" href="/"><picture class="brand-mark"><source media="(max-width: 700px)" srcset="/images/trident-gold.png"><img src="/images/trident.png" alt="Trishul Capital"></picture><span>TRISHUL <b>CAPITAL</b></span></a>
       <nav class="desktop-nav">
         <a class="${active('/')}" href="/">Home</a>
         <a class="${active('/portfolio')}" href="/portfolio">Portfolio</a>
-        <a class="${active('/packages')}" href="/packages">Packages</a>
-        <a class="${active('/performance')}" href="/performance">Performance</a>
-        <a class="book-slot-link${active('/book-meeting')}" href="/book-meeting">Book Your Slot</a>
+        <a href="${readyHref}">Packages</a>
+        <a href="${readyHref}">Performance</a>
+        <a class="book-slot-link${path === '/' ? ' active' : ''}" href="${bookingHref}">Book Your Slot</a>
       </nav>
       <div class="header-actions">
         <a class="gold-btn small" href="/packages">Choose Now</a>
@@ -61,9 +70,9 @@ function Header(){
       <nav class="side-menu-nav">
         <a href="/">Home</a>
         <a href="/portfolio">Portfolio</a>
-        <a href="/packages">Packages</a>
-        <a href="/performance">Performance</a>
-        <a href="/book-meeting">Book Your Slot</a>
+        <a href="${readyHref}">Packages</a>
+        <a href="${readyHref}">Performance</a>
+        <a href="${bookingHref}">Book Your Slot</a>
         <a href="/about-us">About Us</a>
         <a href="/contact">Contact Us</a>
         <a href="/contact-card">Contact Card</a>
@@ -78,7 +87,7 @@ function Header(){
 function Footer(){
   return `<footer>
     <div class="footer-brand"><img class="footer-logo" src="/images/trident.png" alt="Trishul Capital"><h3><span>TRISHUL</span> <b>CAPITAL</b></h3><p>Systematic automated trading solutions with transparent performance tracking.</p></div>
-    <div><h4>Navigation</h4><a href="/">Home</a><a href="/packages">Packages</a><a href="/performance">Performance</a><a href="/portfolio">Portfolio</a><a href="/book-meeting">Book Your Slot</a><a href="/about-us">About Us</a><a href="/contact">Contact Us</a><a href="/contact-card">Contact Card</a><a href="/terms-conditions">Terms &amp; Condition</a><a href="/privacy-policy">Privacy Policy</a><a href="/risk-policy">Risk Policy</a></div>
+    <div><h4>Navigation</h4><a href="/">Home</a><a href="/packages">Packages</a><a href="/performance">Performance</a><a href="/portfolio">Portfolio</a><a href="/#booking-calendar">Book Your Slot</a><a href="/about-us">About Us</a><a href="/contact">Contact Us</a><a href="/contact-card">Contact Card</a><a href="/terms-conditions">Terms &amp; Condition</a><a href="/privacy-policy">Privacy Policy</a><a href="/risk-policy">Risk Policy</a></div>
     <div><h4>Connect</h4><div id="footerConnect" class="footer-connect"></div></div>
     <div class="footer-meta">
       <div class="copyright">© ${new Date().getFullYear()} Trishul Capital. All rights reserved.</div>
@@ -95,35 +104,34 @@ function MarketTicker(){
   </section>`;
 }
 
+function HomeBookingMonth(date = new Date()){
+  const year=date.getFullYear(),month=date.getMonth(),today=date.getDate();
+  const monthLabel=date.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const startDay=new Date(year,month,1).getDay(),daysInMonth=new Date(year,month+1,0).getDate();
+  const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const blanks=Array.from({length:startDay},()=>'<span class="booking-month-day booking-month-empty" aria-hidden="true"></span>').join('');
+  const days=Array.from({length:daysInMonth},(_,index)=>{
+    const day=index+1,isToday=day===today;
+    const label=new Date(year,month,day).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+    return `<span class="booking-month-day${isToday?' is-today':''}" aria-label="${esc(label)}"${isToday?' aria-current="date"':''}>${day}</span>`;
+  }).join('');
+  return `<aside class="booking-month-card scroll-reveal reveal-right" aria-label="Current month calendar">
+    <div class="booking-month-header"><span class="eyebrow">THIS MONTH</span><strong>${esc(monthLabel)}</strong></div>
+    <div class="booking-month-grid" aria-label="${esc(monthLabel)}">
+      ${weekdays.map(day=>`<span class="booking-month-weekday" aria-hidden="true">${day}</span>`).join('')}${blanks}${days}
+    </div>
+    <a class="gold-btn" href="/book-meeting" data-native-navigation>Book Your Slot</a>
+  </aside>`;
+}
+
 function HomeBookingCalendar(){
-  const today=new Date();
-  const year=today.getFullYear();
-  const month=today.getMonth();
-  const monthName=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(today);
-  const firstDay=new Date(year,month,1).getDay();
-  const daysInMonth=new Date(year,month+1,0).getDate();
-  const cells=[
-    ...Array.from({length:firstDay},()=>'<span class="booking-mini-day placeholder" aria-hidden="true"></span>'),
-    ...Array.from({length:daysInMonth},(_,index)=>{
-      const day=index+1;
-      return day===today.getDate()
-        ?`<span class="booking-mini-day current" aria-current="date">${day}</span>`
-        :`<span class="booking-mini-day">${day}</span>`;
-    })
-  ];
-  while(cells.length%7)cells.push('<span class="booking-mini-day placeholder" aria-hidden="true"></span>');
-  return `<section class="section booking-calendar-section">
+  return `<section id="booking-calendar" class="section booking-calendar-section scroll-reveal reveal-up">
     <div class="booking-calendar-layout">
-      <div class="booking-calendar-copy"><span class="eyebrow">MEET WITH TRISHUL CAPITAL</span><h2>Choose a day to <span>connect.</span></h2>
-        <p>View the current month at a glance, then book a time that works for you. Your confirmed meeting will include a Google Meet link.</p>
+      <div class="booking-calendar-copy scroll-reveal reveal-left"><span class="eyebrow">MEET WITH TRISHUL CAPITAL</span><h2>Choose a time to <span>connect.</span></h2>
+        <p>Select an available time and receive a Google Calendar invitation with your Google Meet link.</p>
       </div>
-      <article class="booking-calendar-card" aria-label="${monthName} calendar">
-        <div class="booking-calendar-month"><strong>${monthName}</strong><span>THIS MONTH</span></div>
-        <div class="booking-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-        <div class="booking-calendar-days">${cells.join('')}</div>
-        <p class="booking-calendar-today">Today · ${new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(today)}</p>
-        <a class="gold-btn booking-slot-cta" href="/book-meeting">Book Your Slot</a>
-      </article>
+      ${HomeBookingMonth()}
+      <iframe class="booking-scheduler-frame scroll-reveal reveal-right" data-booking-scheduler title="Meeting booking scheduler" src="/book-meeting?embed=1" loading="lazy"></iframe>
     </div>
   </section>`;
 }
@@ -351,7 +359,7 @@ async function ContactPage(){
    { key: 'Instagram', value: '@trishulcapital', href: instagram, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.37 2h9.26A5.38 5.38 0 0 1 22 7.37v9.26A5.38 5.38 0 0 1 16.63 22H7.37A5.38 5.38 0 0 1 2 16.63V7.37A5.38 5.38 0 0 1 7.37 2Zm-.2 1.81a3.35 3.35 0 0 0-3.36 3.36v9.66a3.35 3.35 0 0 0 3.36 3.36h9.66a3.35 3.35 0 0 0 3.36-3.36V7.17a3.35 3.35 0 0 0-3.36-3.36H7.17ZM17.59 5.17a1.21 1.21 0 1 1 0 2.42 1.21 1.21 0 0 1 0-2.42ZM12 6.89A5.11 5.11 0 1 1 6.89 12 5.11 5.11 0 0 1 12 6.89Zm0 1.81A3.3 3.3 0 1 0 15.3 12 3.3 3.3 0 0 0 12 8.7Z" fill="currentColor"/></svg>' },
    { key: 'Telegram', value: '@Trishul_Capital', href: telegram, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 4.33a1.56 1.56 0 0 0-1.62-.22L2.47 10.8a1.1 1.1 0 0 0 .08 2.07l4.32 1.35 1.67 5.12a1.1 1.1 0 0 0 1.84.43l2.45-2.61 4.25 3.11a1.56 1.56 0 0 0 2.43-.92l2.22-13.48a1.56 1.56 0 0 0-.31-1.53ZM8.18 13.61l8.72-5.5-7.31 6.97-.29 2.28-1.12-3.43Z" fill="currentColor"/></svg>' }
  ];
- return `<section class="section page-section contact"><div><span class="eyebrow">CONTACT US</span><h2>Let’s build a <span>systematic approach.</span></h2><p>For EA access, account management enquiries or general questions, contact Trishul Capital.</p><a class="gold-btn" href="/book-meeting">Book a meeting</a></div><div class="contact-card">${labels.map(item => `<p class="contact-row"><span class="contact-label"><span class="contact-icon">${item.icon}</span><b>${esc(item.key)}</b></span><br><a href="${esc(item.href)}" target="_blank" rel="noopener">${esc(item.value)}</a></p>`).join('')}</div></section>`;
+ return `<section class="section page-section contact"><div><span class="eyebrow">CONTACT US</span><h2>Let’s build a <span>systematic approach.</span></h2><p>For EA access, account management enquiries or general questions, contact Trishul Capital.</p><a class="gold-btn" href="/#booking-calendar">Book a meeting</a></div><div class="contact-card">${labels.map(item => `<p class="contact-row"><span class="contact-label"><span class="contact-icon">${item.icon}</span><b>${esc(item.key)}</b></span><br><a href="${esc(item.href)}" target="_blank" rel="noopener">${esc(item.value)}</a></p>`).join('')}</div></section>`;
 }
 
 async function ContactCardPage(){
@@ -434,7 +442,7 @@ function TermsPage(){
 }
 
 async function Home(){
- return `${Hero()}${HomeBookingCalendar()}${SystemSection()}${StepsSection()}${WhySection()}${StrategySection()}<section class="section home-cta"><div class="cta-card scroll-reveal reveal-up"><span class="eyebrow">READY TO BEGIN?</span><h2>Choose your <span>automated system.</span></h2><p>Explore the free Gold EA and Combo EA packages or view live account performance.</p><div class="actions"><a class="gold-btn" href="/packages">View Packages</a><a class="outline-btn" href="/performance">View Performance</a></div></div></section>`;
+ return `${Hero()}${SystemSection()}${StepsSection()}${WhySection()}${StrategySection()}${HomeBookingCalendar()}<section id="ready-to-begin" class="section home-cta"><div class="cta-card scroll-reveal reveal-up"><span class="eyebrow">READY TO BEGIN?</span><h2>Choose your <span>automated system.</span></h2><p>Explore the free Gold EA and Combo EA packages or view live account performance.</p><div class="actions"><a class="gold-btn" href="/packages">View Packages</a><a class="outline-btn" href="/performance">View Performance</a></div></div></section>`;
 }
 
 function setupHomeScrollReveal(){
@@ -495,7 +503,9 @@ async function render(){
    ];
    document.querySelector('#footerConnect').innerHTML = footerLinks.map(item => `<a class="connect-link" href="${esc(item.url)}" target="_blank" rel="noopener"><span class="connect-icon" aria-hidden="true">${item.icon}</span><span>${esc(item.label)}</span></a>`).join('');
  }catch{document.querySelector('#footerConnect').textContent='—';}
- window.scrollTo({top:0,left:0,behavior:'auto'});
+ const hashTarget=location.hash?document.getElementById(location.hash.slice(1)):null;
+ if(hashTarget)requestAnimationFrame(()=>hashTarget.scrollIntoView({behavior:'auto',block:'start'}));
+ else window.scrollTo({top:0,left:0,behavior:'auto'});
 }
 history.scrollRestoration='manual';
 window.addEventListener('popstate',render);
@@ -545,10 +555,26 @@ document.addEventListener('click',e=>{
     if(btn) btn.setAttribute('aria-expanded','false');
     return;
   }
-  if(!a||a.target==='_blank'||!a.href.startsWith(location.origin))return;
+  if(!a||a.target==='_blank'||a.hasAttribute('data-native-navigation')||!a.href.startsWith(location.origin))return;
   const u=new URL(a.href);
   if(u.pathname.startsWith('/api'))return;
-  if(u.pathname.replace(/\/$/,'')==='/book-meeting')return;
+  const currentPath=location.pathname.replace(/\/$/,'')||'/';
+  const destinationPath=u.pathname.replace(/\/$/,'')||'/';
+  if(u.hash){
+    document.body.classList.remove('menu-open');
+    if(destinationPath===currentPath&&!u.search){
+      e.preventDefault();
+      if(location.hash!==u.hash)history.pushState({},'',u.hash);
+      document.getElementById(u.hash.slice(1))?.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+    e.preventDefault();
+    history.pushState({},'',u.pathname+u.search+u.hash);
+    render().then(()=>requestAnimationFrame(()=>{
+      document.getElementById(u.hash.slice(1))?.scrollIntoView({behavior:'smooth',block:'start'});
+    }));
+    return;
+  }
   e.preventDefault();
   document.body.classList.remove('menu-open');
   history.pushState({},'',u.pathname + u.search + u.hash);
