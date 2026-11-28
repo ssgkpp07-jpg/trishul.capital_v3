@@ -9,7 +9,7 @@
     :root{color-scheme:dark;--bg:#080b10;--panel:#11161f;--line:#28313d;--gold:#efc24c;--muted:#91a0b7}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#1a1b18 0,#080b10 55%);color:#e5eaf2;font:15px/1.5 Inter,"DM Sans",Arial,sans-serif}
     .header{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 5%;background:#080808ed;backdrop-filter:blur(16px);border-bottom:1px solid #171717}
-    .site-brand{display:flex;align-items:center;gap:10px;color:#f7f5ef;font-family:Georgia,serif;font-size:14px;font-weight:600;letter-spacing:2px;white-space:nowrap}
+    .site-brand{display:flex;align-items:center;gap:10px;color:#f7f5ef;font-family:Georgia,serif;font-size:14px;font-weight:600;letter-spacing:2px;text-decoration:none;white-space:nowrap}
     .site-brand img{display:block;width:38px;height:42px;object-fit:contain}
     .site-brand b{color:var(--gold)}
     .desktop-nav{display:flex;align-items:center;gap:clamp(12px,2vw,25px)}
@@ -43,13 +43,17 @@
     .hidden{display:none!important}.hint{font-size:12px}.submit{margin-top:14px}
     a{color:var(--gold)}@media(max-width:850px){.desktop-nav{display:none}.hamburger{display:block}}
     @media(max-width:600px){.header{padding:10px 4%}.site-brand{gap:7px;font-size:11px;letter-spacing:1px}.site-brand img{width:34px;height:38px}.header-actions .choose-now{display:none}main{margin:16px auto;padding:22px 16px}.booking-grid{grid-template-columns:1fr}}
+    body.booking-embed{min-height:0;background:transparent}
+    body.booking-embed .header,body.booking-embed .side-menu-backdrop,body.booking-embed .side-menu,body.booking-embed .booking-brand{display:none!important}
+    body.booking-embed main{width:100%;margin:0;padding:24px 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+    body.booking-embed h1{margin-top:0}
   </style>
 </head>
 <body>
   <header class="header">
     <a class="site-brand" href="/" aria-label="Trishul Capital home"><picture><source media="(max-width: 700px)" srcset="/images/trident-gold.png"><img src="/images/trident.png" alt=""></picture><span>TRISHUL <b>CAPITAL</b></span></a>
     <nav class="desktop-nav" aria-label="Main navigation">
-      <a href="/">Home</a><a href="/portfolio">Portfolio</a><a href="/packages">Packages</a><a href="/performance">Performance</a><a class="active" href="/book-meeting">Book Your Slot</a>
+      <a href="/">Home</a><a href="/portfolio">Portfolio</a><a href="/#ready-to-begin">Packages</a><a href="/#ready-to-begin">Performance</a><a href="/#booking-calendar">Book Your Slot</a>
     </nav>
     <div class="header-actions">
       <a class="choose-now" href="/packages">Choose Now</a>
@@ -63,7 +67,7 @@
       <button class="menu-close" type="button" aria-label="Close menu">×</button>
     </div>
     <nav class="side-menu-nav" aria-label="Mobile navigation links">
-      <a href="/">Home</a><a href="/portfolio">Portfolio</a><a href="/packages">Packages</a><a href="/performance">Performance</a><a href="/book-meeting">Book Your Slot</a><a href="/about-us">About Us</a><a href="/contact">Contact Us</a><a href="/contact-card">Contact Card</a><a href="/terms-conditions">Terms &amp; Condition</a><a href="/privacy-policy">Privacy Policy</a><a href="/risk-policy">Risk Policy</a>
+      <a href="/">Home</a><a href="/portfolio">Portfolio</a><a href="/#ready-to-begin">Packages</a><a href="/#ready-to-begin">Performance</a><a href="/#booking-calendar">Book Your Slot</a><a href="/about-us">About Us</a><a href="/contact">Contact Us</a><a href="/contact-card">Contact Card</a><a href="/terms-conditions">Terms &amp; Condition</a><a href="/privacy-policy">Privacy Policy</a><a href="/risk-policy">Risk Policy</a>
     </nav>
   </aside>
   <main>
